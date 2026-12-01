@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serpent</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Serpent<span>.</span></h1>
+      <div class="score">Score <strong id="score">0</strong></div>
+    </header>
+    <div class="board">
+      <canvas id="board" width="480" height="480" aria-label="Plateau de jeu du serpent"></canvas>
+      <section id="overlay" class="overlay">
+        <h2 id="message" aria-live="polite">À toi de jouer</h2>
+        <button id="start">Jouer</button>
+      </section>
+    </div>
+    <p>Mange les pommes et évite les murs et ta queue.</p>
+    <div class="controls" role="group" aria-label="Direction du serpent">
+      <button data-dir="up" aria-label="Haut">↑</button>
+      <button data-dir="left" aria-label="Gauche">←</button>
+      <button data-dir="down" aria-label="Bas">↓</button>
+      <button data-dir="right" aria-label="Droite">→</button>
+    </div>
+  </main>
+</body>
+</html>
