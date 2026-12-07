@@ -3,30 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Serpent</title>
+  <title>Les jeux de l’Avent</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="minigames.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
   <main>
+    <p id="date"></p>
     <header>
-      <h1>Serpent<span>.</span></h1>
-      <div class="score">Score <strong id="score">0</strong></div>
+      <h1>Les jeux de l’Avent</h1>
     </header>
+    <dl class="stats">
+      <div><dt>Temps</dt><dd id="time">1:00</dd></div>
+      <div><dt>Score</dt><dd id="score">0</dd></div>
+      <div><dt>Record</dt><dd id="best">0</dd></div>
+      <div><dt>Essais restants</dt><dd id="tries">3</dd></div>
+    </dl>
     <div class="board">
-      <canvas id="board" width="480" height="480" aria-label="Plateau de jeu du serpent"></canvas>
+      <canvas id="board" width="480" height="400" aria-label="Plateau du mini-jeu de Noël"></canvas>
       <section id="overlay" class="overlay">
-        <h2 id="message" aria-live="polite">À toi de jouer</h2>
-        <button id="start">Jouer</button>
+        <h2 id="message" aria-live="polite"></h2>
+        <button id="start" type="button">Jouer</button>
       </section>
     </div>
-    <p>Mange les pommes et évite les murs et ta queue.</p>
-    <div class="controls" role="group" aria-label="Direction du serpent">
-      <button data-dir="up" aria-label="Haut">↑</button>
+    <p id="help"></p>
+    <div id="controls" class="controls" role="group" aria-label="Commandes du jeu">
       <button data-dir="left" aria-label="Gauche">←</button>
+      <button data-dir="up" aria-label="Haut">↑</button>
+      <button data-dir="fire" aria-label="Tirer">Tirer</button>
       <button data-dir="down" aria-label="Bas">↓</button>
       <button data-dir="right" aria-label="Droite">→</button>
     </div>
+    <p class="note">Les essais et le record sont conservés dans ce navigateur.</p>
   </main>
 </body>
 </html>
