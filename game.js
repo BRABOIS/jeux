@@ -14,7 +14,7 @@ const duration = 60_000;
 const maxAttempts = 3;
 const games = [
   {from: 1, to: 6, title: 'Tombe-cadeaux', help: 'Déplace le traîneau avec ← et → pour attraper les cadeaux.', controls: ['left', 'right'], create: fallingGifts},
-  {from: 7, to: 7, title: 'Patrouille des étoiles', help: 'Déplace-toi avec ← et →. Maintiens Espace pour tirer sur les étoiles.', controls: ['left', 'right', 'fire'], create: starPatrol},
+  {from: 7, to: 7, title: 'Le Père Noël contre les cadeaux', help: 'Déplace-toi avec ← et →. Maintiens Espace pour lancer des boules de Noël sur les cadeaux.', controls: ['left', 'right', 'fire'], create: giftPatrol},
   {from: 8, to: 8, title: 'Pong des neiges', help: 'Déplace la raquette de gauche avec ↑ et ↓. Marque en dépassant la raquette adverse.', controls: ['up', 'down'], create: festivePong}
 ];
 const keys = new Map([
@@ -27,6 +27,85 @@ let storageAvailable = true;
 let today;
 let round;
 let starting = false;
+const profileKey = 'avent-players-v1';
+const playerSelect = byId('player');
+let selectedPlayer = '';
+
+function profiles() {
+  try {
+    return JSON.parse(localStorage.getItem(profileKey)) ?? [];
+  } catch {
+    storageAvailable = false;
+    return [];
+  }
+}
+
+function playerRecordKey(day, player) {
+  return day + ':' + player;
+}
+
+function refreshPlayers() {
+  const names = profiles();
+  if (!names.includes(selectedPlayer)) selectedPlayer = names[0] ?? '';
+  playerSelect.replaceChildren(new Option('Choisir un joueur', ''));
+  for (const name of names) playerSelect.add(new Option(name, name));
+  playerSelect.value = selectedPlayer;
+  playerSelect.disabled = Boolean(round) || starting;
+  byId('player-name').disabled = Boolean(round) || starting;
+  byId('player-form').querySelector('button').disabled = Boolean(round) || starting;
+}
+
+function refreshLeaderboard() {
+  const entries = profiles().map(name => ({
+    name, ...readRecord(playerRecordKey(today.key, name))
+  })).filter(entry => entry.attempts > 0);
+  entries.sort((a, b) => b.best - a.best || a.name.localeCompare(b.name, 'fr'));
+  const results = byId('results');
+  results.replaceChildren();
+  if (!entries.length) {
+    const cell = results.insertRow().insertCell();
+    cell.colSpan = 3;
+    cell.textContent = 'Aucun essai aujourd’hui.';
+    return;
+  }
+  for (const entry of entries) {
+    const row = results.insertRow();
+    for (const value of [entry.name, entry.best, entry.attempts]) row.insertCell().textContent = value;
+  }
+}
+
+byId('player-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (round || starting) return;
+  const input = byId('player-name');
+  const name = input.value.trim().normalize('NFC');
+  if (!name) return;
+
+  function addPlayer() {
+    const names = profiles();
+    selectedPlayer = names.find(player => player.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr')) ?? name;
+    if (!names.includes(selectedPlayer)) {
+      try {
+        localStorage.setItem(profileKey, JSON.stringify([...names, selectedPlayer]));
+      } catch {
+        storageAvailable = false;
+      }
+    }
+  }
+
+  if (navigator.locks) await navigator.locks.request(profileKey, addPlayer);
+  else addPlayer();
+  input.value = '';
+  byId('score').textContent = '0';
+  refresh();
+});
+
+playerSelect.addEventListener('change', () => {
+  selectedPlayer = playerSelect.value;
+  byId('score').textContent = '0';
+  byId('time').textContent = '1:00';
+  refresh();
+});
 
 function getDay(now = new Date()) {
   const parts = Object.fromEntries(dateFormat.formatToParts(now).map(({type, value}) => [type, value]));
@@ -76,14 +155,16 @@ function draw(game) {
 
 function refresh() {
   const currentDay = getDay();
-  if (round && currentDay.key !== round.key) return;
+  if (round && currentDay.key !== round.day) return;
   if (today && currentDay.key !== today.key) {
     byId('time').textContent = '1:00';
     byId('score').textContent = '0';
     draw();
   }
   today = currentDay;
-  const record = readRecord(today.key);
+  refreshPlayers();
+  refreshLeaderboard();
+  const record = readRecord(playerRecordKey(today.key, selectedPlayer));
   byId('date').textContent = today.label;
   byId('best').textContent = record.best;
   byId('tries').textContent = Math.max(0, maxAttempts - record.attempts);
@@ -92,7 +173,7 @@ function refresh() {
   buttons.forEach(button => { button.hidden = !today.game?.controls.includes(button.dataset.dir); });
   if (round) return;
 
-  start.hidden = !today.game || !storageAvailable || record.attempts >= maxAttempts;
+  start.hidden = !today.game || !selectedPlayer || !storageAvailable || record.attempts >= maxAttempts;
   start.textContent = record.attempts ? 'Rejouer' : 'Jouer';
   byId('message').textContent = !storageAvailable ? 'Le stockage du navigateur est indisponible'
     : today.game ? (record.attempts >= maxAttempts ? 'Trois essais joués aujourd’hui' : today.game.title)
@@ -103,13 +184,15 @@ function refresh() {
 function earn(points) {
   round.score += points;
   byId('score').textContent = round.score;
-  const {key, score} = round;
+  const {key, day, score} = round;
   void updateRecord(key, record => {
     if (score <= record.best) return false;
     record.best = score;
     return true;
   }).then(() => {
-    if (getDay().key === key) byId('best').textContent = readRecord(key).best;
+    if (getDay().key !== day) return;
+    if (playerRecordKey(day, selectedPlayer) === key) byId('best').textContent = readRecord(key).best;
+    refreshLeaderboard();
   });
 }
 
@@ -137,9 +220,11 @@ start.addEventListener('click', async () => {
   if (start.hidden) return;
   starting = true;
   try {
-    const {game, key} = today;
+    refreshPlayers();
+    const {game, key: day} = today;
+    const key = playerRecordKey(day, selectedPlayer);
     const accepted = await updateRecord(key, record => {
-      if (getDay().key !== key || record.attempts >= maxAttempts) return false;
+      if (getDay().key !== day || record.attempts >= maxAttempts) return false;
       record.attempts++;
       return true;
     });
@@ -148,7 +233,7 @@ start.addEventListener('click', async () => {
       return;
     }
     const now = performance.now();
-    round = {key, game: game.create(), score: 0, last: now, end: now + duration};
+    round = {key, day, game: game.create(), score: 0, last: now, end: now + duration};
     byId('score').textContent = '0';
     byId('time').textContent = '1:00';
     refresh();
@@ -156,6 +241,7 @@ start.addEventListener('click', async () => {
     requestAnimationFrame(frame);
   } finally {
     starting = false;
+    refreshPlayers();
   }
 });
 

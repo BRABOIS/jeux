@@ -54,12 +54,40 @@ function fallingGifts() {
   };
 }
 
-function starPatrol() {
+function drawSanta(ctx, x, y) {
+  function circle(cx, cy, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#db414e';
+  ctx.fillRect(x - 15, y + 7, 30, 18);
+  ctx.fillStyle = '#472b29';
+  ctx.fillRect(x - 15, y + 18, 30, 5);
+  ctx.fillStyle = '#ffcb82';
+  ctx.fillRect(x - 3, y + 17, 6, 7);
+  circle(x, y, 12, '#ffc79b');
+  circle(x, y + 6, 9, '#fff5e3');
+  circle(x - 4, y - 2, 1.4, '#322622');
+  circle(x + 4, y - 2, 1.4, '#322622');
+  ctx.fillStyle = '#db414e';
+  ctx.beginPath();
+  ctx.moveTo(x - 13, y - 7);
+  ctx.lineTo(x + 8, y - 23);
+  ctx.lineTo(x + 16, y - 7);
+  ctx.fill();
+  ctx.fillStyle = '#fff5e3';
+  ctx.fillRect(x - 13, y - 10, 26, 5);
+  circle(x + 9, y - 22, 4, '#fff5e3');
+}
+
+function giftPatrol() {
   let x = width / 2;
   let wave = 0;
   let cooldown = 0;
   let shots = [];
-  let stars = [];
+  let targets = [];
   return {
     step(dt, input, earn) {
       x = clamp(x + axis(input, 'left', 'right') * 310 * dt, 20, width - 20);
@@ -68,7 +96,7 @@ function starPatrol() {
       if (wave <= 0) {
         for (let i = 0; i < 6; i++) {
           const base = 55 + i * 74;
-          stars.push({base, x: base, y: -20, phase: i, age: 0});
+          targets.push({base, x: base, y: -20, phase: i, age: 0});
         }
         wave = 3.2;
       }
@@ -76,31 +104,25 @@ function starPatrol() {
         shots.push({x, y: 344});
         cooldown = .24;
       }
-      stars.forEach(star => {
-        star.age += dt;
-        star.y += 75 * dt;
-        star.x = star.base + 23 * Math.sin(star.age * 2 + star.phase);
+      targets.forEach(target => {
+        target.age += dt;
+        target.y += 75 * dt;
+        target.x = target.base + 23 * Math.sin(target.age * 2 + target.phase);
       });
       shots = shots.filter(shot => {
         shot.y -= 410 * dt;
-        const hit = stars.findIndex(star => Math.hypot(star.x - shot.x, star.y - shot.y) < 17);
+        const hit = targets.findIndex(target => Math.hypot(target.x - shot.x, target.y - shot.y) < 17);
         if (hit === -1) return shot.y > 0;
-        stars.splice(hit, 1);
+        targets.splice(hit, 1);
         earn(1);
         return false;
       });
-      stars = stars.filter(star => star.y < 380);
+      targets = targets.filter(target => target.y < 380);
     },
     draw(ctx) {
-      stars.forEach(star => {
-        ctx.fillStyle = '#ffe29f';
-        ctx.font = '26px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('✦', star.x, star.y + 8);
-      });
-      ctx.fillStyle = '#f7f5e8';
-      shots.forEach(shot => ctx.fillRect(shot.x - 2, shot.y, 4, 9));
-      gift(ctx, x, 360, '#db5e64', 30);
+      targets.forEach(target => gift(ctx, target.x, target.y, target.phase % 2 ? '#579d88' : '#db5e64'));
+      shots.forEach(shot => ornament(ctx, shot.x, shot.y, '#ffcb82', 6));
+      drawSanta(ctx, x, 360);
     }
   };
 }

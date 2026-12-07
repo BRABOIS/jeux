@@ -14,6 +14,13 @@
     <header>
       <h1>Les jeux de l’Avent</h1>
     </header>
+    <form id="player-form" class="player-picker">
+      <label for="player">Joueur</label>
+      <select id="player"><option value="">Choisir un joueur</option></select>
+      <label for="player-name">Nouveau prénom</label>
+      <input id="player-name" maxlength="32" required autocomplete="off">
+      <button type="submit">Ajouter</button>
+    </form>
     <dl class="stats">
       <div><dt>Temps</dt><dd id="time">1:00</dd></div>
       <div><dt>Score</dt><dd id="score">0</dd></div>
@@ -35,6 +42,13 @@
       <button data-dir="down" aria-label="Bas">↓</button>
       <button data-dir="right" aria-label="Droite">→</button>
     </div>
+    <section class="leaderboard" aria-labelledby="leaderboard-title">
+      <h2 id="leaderboard-title">Classement du jour</h2>
+      <table>
+        <thead><tr><th scope="col">Joueur</th><th scope="col">Record</th><th scope="col">Essais joués</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </section>
     <p class="note">Les essais et le record sont conservés dans ce navigateur.</p>
   </main>
 </body>
