@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Les jeux de l’Avent</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="family.js"></script>
   <script defer src="minigames.js"></script>
   <script defer src="game.js"></script>
 </head>
@@ -14,13 +15,11 @@
     <header>
       <h1>Les jeux de l’Avent</h1>
     </header>
-    <form id="player-form" class="player-picker">
+    <div class="player-picker">
       <label for="player">Joueur</label>
       <select id="player"><option value="">Choisir un joueur</option></select>
-      <label for="player-name">Nouveau prénom</label>
-      <input id="player-name" maxlength="32" required autocomplete="off">
-      <button type="submit">Ajouter</button>
-    </form>
+    </div>
+    <p class="note">Jusqu’à trois essais par jour. Le meilleur score compte dès le premier essai.</p>
     <dl class="stats">
       <div><dt>Temps</dt><dd id="time">1:00</dd></div>
       <div><dt>Score</dt><dd id="score">0</dd></div>
@@ -31,6 +30,7 @@
       <canvas id="board" width="480" height="400" aria-label="Plateau du mini-jeu de Noël"></canvas>
       <section id="overlay" class="overlay">
         <h2 id="message" aria-live="polite"></h2>
+        <p id="result" aria-live="polite" hidden></p>
         <button id="start" type="button">Jouer</button>
       </section>
     </div>

@@ -27,83 +27,37 @@ let storageAvailable = true;
 let today;
 let round;
 let starting = false;
-const profileKey = 'avent-players-v1';
 const playerSelect = byId('player');
-let selectedPlayer = '';
 
-function profiles() {
-  try {
-    return JSON.parse(localStorage.getItem(profileKey)) ?? [];
-  } catch {
-    storageAvailable = false;
-    return [];
-  }
-}
 
 function playerRecordKey(day, player) {
   return day + ':' + player;
 }
 
 function refreshPlayers() {
-  const names = profiles();
-  if (!names.includes(selectedPlayer)) selectedPlayer = names[0] ?? '';
-  playerSelect.replaceChildren(new Option('Choisir un joueur', ''));
-  for (const name of names) playerSelect.add(new Option(name, name));
-  playerSelect.value = selectedPlayer;
   playerSelect.disabled = Boolean(round) || starting;
-  byId('player-name').disabled = Boolean(round) || starting;
-  byId('player-form').querySelector('button').disabled = Boolean(round) || starting;
 }
 
 function refreshLeaderboard() {
-  const entries = profiles().map(name => ({
+  const entries = familyPlayers.map(name => ({
     name, ...readRecord(playerRecordKey(today.key, name))
-  })).filter(entry => entry.attempts > 0);
-  entries.sort((a, b) => b.best - a.best || a.name.localeCompare(b.name, 'fr'));
+  }));
+  entries.sort((a, b) => Number(b.attempts > 0) - Number(a.attempts > 0) ||
+    b.best - a.best || a.name.localeCompare(b.name, 'fr'));
   const results = byId('results');
   results.replaceChildren();
-  if (!entries.length) {
-    const cell = results.insertRow().insertCell();
-    cell.colSpan = 3;
-    cell.textContent = 'Aucun essai aujourd’hui.';
-    return;
-  }
   for (const entry of entries) {
     const row = results.insertRow();
-    for (const value of [entry.name, entry.best, entry.attempts]) row.insertCell().textContent = value;
+    const status = entry.attempts ? entry.best : 'Pas encore joué';
+    for (const value of [entry.name, status, entry.attempts]) row.insertCell().textContent = value;
   }
 }
 
-byId('player-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (round || starting) return;
-  const input = byId('player-name');
-  const name = input.value.trim().normalize('NFC');
-  if (!name) return;
-
-  function addPlayer() {
-    const names = profiles();
-    selectedPlayer = names.find(player => player.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr')) ?? name;
-    if (!names.includes(selectedPlayer)) {
-      try {
-        localStorage.setItem(profileKey, JSON.stringify([...names, selectedPlayer]));
-      } catch {
-        storageAvailable = false;
-      }
-    }
-  }
-
-  if (navigator.locks) await navigator.locks.request(profileKey, addPlayer);
-  else addPlayer();
-  input.value = '';
-  byId('score').textContent = '0';
-  refresh();
-});
-
+for (const name of familyPlayers) playerSelect.add(new Option(name, name));
 playerSelect.addEventListener('change', () => {
-  selectedPlayer = playerSelect.value;
   byId('score').textContent = '0';
   byId('time').textContent = '1:00';
+  byId('result').hidden = true;
   refresh();
 });
 
@@ -159,23 +113,25 @@ function refresh() {
   if (today && currentDay.key !== today.key) {
     byId('time').textContent = '1:00';
     byId('score').textContent = '0';
+    byId('result').hidden = true;
     draw();
   }
   today = currentDay;
   refreshPlayers();
   refreshLeaderboard();
-  const record = readRecord(playerRecordKey(today.key, selectedPlayer));
+  const record = readRecord(playerRecordKey(today.key, playerSelect.value));
   byId('date').textContent = today.label;
-  byId('best').textContent = record.best;
-  byId('tries').textContent = Math.max(0, maxAttempts - record.attempts);
+  byId('best').textContent = record.attempts ? record.best : '—';
+  byId('tries').textContent = playerSelect.value ? Math.max(0, maxAttempts - record.attempts) : '—';
   byId('help').textContent = today.game?.help ?? 'Les mini-jeux disponibles sont programmés du 1 au 8 décembre.';
   byId('controls').hidden = !today.game;
   buttons.forEach(button => { button.hidden = !today.game?.controls.includes(button.dataset.dir); });
   if (round) return;
 
-  start.hidden = !today.game || !selectedPlayer || !storageAvailable || record.attempts >= maxAttempts;
+  start.hidden = !today.game || !playerSelect.value || !storageAvailable || record.attempts >= maxAttempts;
   start.textContent = record.attempts ? 'Rejouer' : 'Jouer';
   byId('message').textContent = !storageAvailable ? 'Le stockage du navigateur est indisponible'
+    : today.game && !playerSelect.value ? 'Choisis ton prénom pour jouer'
     : today.game ? (record.attempts >= maxAttempts ? 'Trois essais joués aujourd’hui' : today.game.title)
     : 'Aucun jeu programmé aujourd’hui';
   overlay.hidden = false;
@@ -191,14 +147,17 @@ function earn(points) {
     return true;
   }).then(() => {
     if (getDay().key !== day) return;
-    if (playerRecordKey(day, selectedPlayer) === key) byId('best').textContent = readRecord(key).best;
+    if (playerRecordKey(day, playerSelect.value) === key) byId('best').textContent = readRecord(key).best;
     refreshLeaderboard();
   });
 }
 
 function frame(now) {
   if (now >= round.end) {
+    const {score} = round;
     round = undefined;
+    byId('result').textContent = 'Résultat : ' + score + (score === 1 ? ' point' : ' points');
+    byId('result').hidden = false;
     keyboard.clear();
     pointers.clear();
     byId('time').textContent = '0:00';
@@ -222,7 +181,7 @@ start.addEventListener('click', async () => {
   try {
     refreshPlayers();
     const {game, key: day} = today;
-    const key = playerRecordKey(day, selectedPlayer);
+    const key = playerRecordKey(day, playerSelect.value);
     const accepted = await updateRecord(key, record => {
       if (getDay().key !== day || record.attempts >= maxAttempts) return false;
       record.attempts++;
@@ -237,6 +196,7 @@ start.addEventListener('click', async () => {
     byId('score').textContent = '0';
     byId('time').textContent = '1:00';
     refresh();
+    byId('result').hidden = true;
     overlay.hidden = true;
     requestAnimationFrame(frame);
   } finally {

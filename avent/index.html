@@ -13,9 +13,10 @@
 <section class="card"><h2>Classement</h2><div class="actions"><button id="daily">Jour</button><button id="season">Général</button></div><ol id="ranks"></ol><p class="muted" id="mode"></p></section>
 <section class="card"><h2>Défis reçus</h2><ul id="inbox"></ul><details><summary>Synchronisation familiale</summary><form id="setup"><label>URL du projet <input id="endpoint" type="url" required></label><label>Clé publique <input id="key" required></label><label>Code famille <input id="room" required minlength="20"></label><button>Connecter</button></form><button id="shareRoom" hidden>Copier le lien famille</button></details></section>
 </aside></div></main>
+<script src="../family.js"></script>
 <script>
 'use strict';
-const names=['Eric','Alice','Agathe','Grégoire','Paul-Arnaud','Stanislas','Charles'];
+const names = familyPlayers;
 const el=id=>document.getElementById(id);
 const canvas=el('field'), ctx=canvas.getContext('2d');
 const width=canvas.width, height=canvas.height, basketY=height-34;
